@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Bản quyền - NHẬN XÉT TRÊN CSDL</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #0f4c81;
+    }
+    .header h1 { margin: 0; font-size: 20px; color: #0f4c81; }
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; color: #0f4c81; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #0f4c81;
+    }
+    .btn:hover { background: #09355c; }
+    .btn-success { background: #16a34a; }
+    .btn-success:hover { background: #15803d; }
+    .btn-warn { background: #d97706; }
+    .btn-warn:hover { background: #b45309; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 5px 8px; font-size: 12px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { background: #f8fafc; color: #334155; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-off { background: #fee2e2; color: #991b1b; }
+    #msg { font-size: 13px; font-weight: 600; margin-top: 8px; min-height: 18px; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>QUẢN LÝ BẢN QUYỀN — NHẬN XÉT TRÊN CSDL</h1>
+      <button id="btnReload" class="btn">Tải lại danh sách</button>
+    </div>
+
+    <!-- 1. Kết nối Admin API -->
+    <div class="card">
+      <h2>1. Kết nối Admin API</h2>
+      <div class="grid">
+        <div>
+          <label for="apiBase">API Base URL</label>
+          <input id="apiBase" type="text" value="https://nx-auto-api.thietbisogiadinh.workers.dev" />
+        </div>
+        <div>
+          <label for="adminToken">Admin Token (lưu trên trình duyệt)</label>
+          <input id="adminToken" type="password" placeholder="Nhập ADMIN_TOKEN của Worker..." />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnSaveAuth" class="btn btn-success" style="width:100%;">Lưu kết nối &amp; Tải dữ liệu</button>
+        </div>
+      </div>
+      <div id="msg"></div>
+    </div>
+
+    <!-- 2. Cấu hình hệ thống (app_config) -->
+    <div class="card">
+      <h2>2. Cấu hình dùng thử &amp; miễn phí (app_config)</h2>
+      <div class="grid">
+        <div>
+          <label for="cfgFreeUntil">free_until (dd/mm/yyyy hoặc trống)</label>
+          <input id="cfgFreeUntil" type="text" placeholder="VD: 24/12/2027" />
+        </div>
+        <div>
+          <label for="cfgTrialEnabled">trial_enabled</label>
+          <select id="cfgTrialEnabled">
+            <option value="true">true (Bật dùng thử)</option>
+            <option value="false">false (Tắt dùng thử)</option>
+          </select>
+        </div>
+        <div>
+          <label for="cfgTrialDays">trial_days</label>
+          <input id="cfgTrialDays" type="number" min="1" max="365" value="7" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnSaveConfig" class="btn" style="width:100%;">Cập nhật cấu hình</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Tạo mã kích hoạt mới -->
+    <div class="card">
+      <h2>3. Tạo mã bản quyền mới cho khách hàng</h2>
+      <div class="grid">
+        <div>
+          <label for="newName">Tên khách hàng / Trường</label>
+          <input id="newName" type="text" placeholder="VD: Cô Lan - THCS Yên Phong" />
+        </div>
+        <div>
+          <label for="newKey">Mã Key (để trống tự sinh)</label>
+          <input id="newKey" type="text" placeholder="VD: GV26-001" style="text-transform:uppercase;" />
+        </div>
+        <div>
+          <label for="newDays">Thời hạn (ngày)</label>
+          <select id="newDays">
+            <option value="30">1 tháng (30 ngày)</option>
+            <option value="90">3 tháng (90 ngày)</option>
+            <option value="180">6 tháng (180 ngày)</option>
+            <option value="365" selected>1 năm (365 ngày)</option>
+            <option value="730">2 năm (730 ngày)</option>
+          </select>
+        </div>
+        <div>
+          <label for="newMaxDev">Số thiết bị tối đa</label>
+          <input id="newMaxDev" type="number" min="1" value="1" />
+        </div>
+        <div>
+          <label for="newNote">Ghi chú</label>
+          <input id="newNote" type="text" placeholder="VD: Chuyển khoản 200k" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnCreateKey" class="btn btn-success" style="width:100%;">Tạo Key mới</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Danh sách khách hàng -->
+    <div class="card">
+      <h2>4. Danh sách mã bản quyền</h2>
+      <div style="margin-bottom:10px;">
+        <input id="searchInput" type="text" placeholder="Tìm theo tên khách hàng, mã key, ghi chú hoặc mã thiết bị..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã Key</th>
+              <th>Khách hàng</th>
+              <th>Trạng thái</th>
+              <th>Hạn dùng</th>
+              <th>Thiết bị</th>
+              <th>Ghi chú</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="keysBody">
+            <tr><td colspan="7" style="text-align:center;color:#64748b;">Chưa tải dữ liệu. Vui lòng nhập Admin Token và bấm "Lưu kết nối".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = 'nx_admin_cfg_v1';
+    const ADMIN_PREFIX = '/api/admin';
+    let allKeys = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function setMsg(text, isError = false) {
+      const el = $('msg');
+      el.textContent = text;
+      el.style.color = isError ? '#dc2626' : '#059669';
+    }
+
+    function getCfg() {
+      return {
+        apiBase: $('apiBase').value.trim().replace(/\/+$/, ''),
+        token: $('adminToken').value.trim(),
+      };
+    }
+
+    function loadCfg() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+        if (saved.apiBase) $('apiBase').value = saved.apiBase;
+        if (saved.token) $('adminToken').value = saved.token;
+      } catch {}
+    }
+
+    function saveCfg() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(getCfg()));
+    }
+
+    async function apiFetch(path, options = {}) {
+      const { apiBase, token } = getCfg();
+      if (!token) throw new Error('Vui lòng nhập Admin Token.');
+      const res = await fetch(`${apiBase}${ADMIN_PREFIX}${path}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {}),
+        },
+      });
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.error || data.reason || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function formatDate(val) {
+      if (!val) return 'Không giới hạn';
+      const num = Number(val);
+      const d = new Date(Number.isFinite(num) && num > 0 ? num : val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    }
+
+    function renderTable() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const list = allKeys.filter((item) => {
+        if (!q) return true;
+        return [item.key, item.name, item.note, item.devices]
+          .map((v) => String(v || '').toLowerCase())
+          .some((s) => s.includes(q));
+      });
+
+      const tbody = $('keysBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có dữ liệu phù hợp.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((item) => {
+        const active = item.active === true || item.status === 'active';
+        const badge = active
+          ? '<span class="badge badge-ok">Đang hoạt động</span>'
+          : '<span class="badge badge-off">Đã khóa</span>';
+        const devText = `${item.device_count ?? 0} / ${item.max_devices ?? 1}`;
+
+        return `
+          <tr>
+            <td><strong>${item.key}</strong></td>
+            <td>${item.name || '-'}</td>
+            <td>${badge}</td>
+            <td>${formatDate(item.expires_at ?? item.expire_at)}</td>
+            <td title="${item.devices || ''}">${devText}</td>
+            <td>${item.note || '-'}</td>
+            <td class="actions">
+              <button class="btn btn-sm" onclick="copyText('${item.key}')">Copy</button>
+              <button class="btn btn-sm btn-success" onclick="extendKey('${item.key}', 30)">+30 ngày</button>
+              <button class="btn btn-sm btn-warn" onclick="toggleKey('${item.key}', ${active ? 'false' : 'true'})">${active ? 'Khóa' : 'Mở'}</button>
+              <button class="btn btn-sm btn-danger" onclick="resetDevices('${item.key}')">Reset máy</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadKeys() {
+      try {
+        setMsg('Đang tải danh sách...');
+        const data = await apiFetch('/keys');
+        allKeys = Array.isArray(data) ? data : (data.items || data.keys || []);
+        renderTable();
+        setMsg(`Đã tải ${allKeys.length} mã bản quyền.`);
+      } catch (err) {
+        setMsg(`Lỗi: ${err.message}`, true);
+      }
+    }
+
+    async function saveAppConfig() {
+      try {
+        const entries = [
+          { key: 'free_until', value: $('cfgFreeUntil').value.trim() },
+          { key: 'trial_enabled', value: $('cfgTrialEnabled').value },
+          { key: 'trial_days', value: String(Math.max(1, Number($('cfgTrialDays').value || 7))) },
+        ];
+        for (const item of entries) {
+          await apiFetch('/config', {
+            method: 'POST',
+            body: JSON.stringify(item),
+          });
+        }
+        setMsg('Đã cập nhật cấu hình app_config thành công.');
+      } catch (err) {
+        setMsg(`Lỗi cập nhật cấu hình: ${err.message}`, true);
+      }
+    }
+
+    async function createKey() {
+      try {
+        const payload = {
+          name: $('newName').value.trim(),
+          key: $('newKey').value.trim().toUpperCase(),
+          days: Number($('newDays').value || 365),
+          max_devices: Number($('newMaxDev').value || 1),
+          note: $('newNote').value.trim(),
+        };
+        const data = await apiFetch('/keys', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        setMsg(`Đã tạo key thành công: ${data.key || payload.key}`);
+        $('newName').value = '';
+        $('newKey').value = '';
+        $('newNote').value = '';
+        await loadKeys();
+      } catch (err) {
+        setMsg(`Không tạo được key: ${err.message}`, true);
+      }
+    }
+
+    window.copyText = async (txt) => {
+      await navigator.clipboard.writeText(txt);
+      setMsg(`Đã copy mã: ${txt}`);
+    };
+
+    window.extendKey = async (key, days) => {
+      try {
+        await apiFetch(`/keys/${encodeURIComponent(key)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ add_days: days }),
+        });
+        setMsg(`Đã gia hạn ${key} thêm ${days} ngày.`);
+        await loadKeys();
+      } catch (err) {
+        setMsg(`Lỗi gia hạn: ${err.message}`, true);
+      }
+    };
+
+    window.toggleKey = async (key, nextActive) => {
+      try {
+        await apiFetch(`/keys/${encodeURIComponent(key)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: nextActive }),
+        });
+        setMsg(`Đã ${nextActive ? 'mở khóa' : 'khóa'} mã ${key}.`);
+        await loadKeys();
+      } catch (err) {
+        setMsg(`Lỗi cập nhật trạng thái: ${err.message}`, true);
+      }
+    };
+
+    window.resetDevices = async (key) => {
+      if (!confirm(`Xóa toàn bộ thiết bị đã kích hoạt của mã ${key}?`)) return;
+      try {
+        await apiFetch(`/keys/${encodeURIComponent(key)}/devices`, { method: 'DELETE' });
+        setMsg(`Đã reset thiết bị cho mã ${key}.`);
+        await loadKeys();
+      } catch (err) {
+        setMsg(`Lỗi reset thiết bị: ${err.message}`, true);
+      }
+    };
+
+    $('btnSaveAuth').addEventListener('click', () => { saveCfg(); loadKeys(); });
+    $('btnSaveConfig').addEventListener('click', saveAppConfig);
+    $('btnReload').addEventListener('click', loadKeys);
+    $('btnCreateKey').addEventListener('click', createKey);
+    $('searchInput').addEventListener('input', renderTable);
+
+    loadCfg();
+    if ($('adminToken').value.trim()) loadKeys();
+  </script>
+</body>
+</html>
