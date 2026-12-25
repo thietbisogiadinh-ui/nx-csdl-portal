@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chính sách quyền riêng tư — NHẬN XÉT TRÊN CSDL</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      max-width: 820px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.65;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .box {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 28px;
+    }
+    h1 { margin-top: 0; color: #0f4c81; font-size: 24px; }
+    h2 { color: #0f4c81; font-size: 17px; margin-top: 22px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Chính sách quyền riêng tư — NHẬN XÉT TRÊN CSDL</h1>
+    <p><strong>Cập nhật lần cuối:</strong> 25/12/2026</p>
+
+    <h2>1. Dữ liệu lưu trữ cục bộ trên trình duyệt</h2>
+    <p>
+      Tiện ích sử dụng <code>chrome.storage.local</code> để lưu ngân hàng câu nhận xét mẫu,
+      tùy chọn sử dụng, mã định danh thiết bị (<code>nx_device_id</code>), mã bản quyền
+      và bộ nhớ đệm xác thực ngắn hạn nhằm giảm số lần gọi máy chủ.
+    </p>
+
+    <h2>2. Dữ liệu gửi lên máy chủ xác thực</h2>
+    <p>
+      Khi người dùng kích hoạt hoặc kiểm tra bản quyền, tiện ích gửi mã bản quyền (nếu có),
+      mã định danh thiết bị và loại trình duyệt tới
+      <code>https://nx-auto-api.thietbisogiadinh.workers.dev/verify</code>
+      để kiểm tra hiệu lực và giới hạn thiết bị.
+    </p>
+
+    <h2>3. Phạm vi thao tác trên trang web</h2>
+    <p>
+      Tiện ích chỉ tương tác trên các trang thuộc phạm vi được cấp quyền
+      (<code>*://truong.bacninh.edu.vn/*</code>) khi người dùng chủ động mở popup và bấm chức năng
+      đọc/điền/xác nhận nhận xét. Tiện ích không thu thập mật khẩu đăng nhập của người dùng.
+    </p>
+
+    <h2>4. Chia sẻ và bảo mật dữ liệu</h2>
+    <p>
+      Tiện ích không bán, cho thuê hoặc chia sẻ dữ liệu người dùng cho bên thứ ba phục vụ quảng cáo
+      hay theo dõi chéo trang web.
+    </p>
+
+    <h2>5. Liên hệ hỗ trợ</h2>
+    <p>
+      Mr. Tuấn Anh — Điện thoại: 0988582316.
+    </p>
+  </div>
+</body>
+</html>
