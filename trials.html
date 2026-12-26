@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bảng Trials - NHẬN XÉT TRÊN CSDL</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    input, button { padding: 8px 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <p><a href="./">← Về trang chủ</a></p>
+  <h1>Danh sách dùng thử (trials)</h1>
+
+  <div class="toolbar">
+    <input id="adminKey" type="password" placeholder="Nhập Admin Key" />
+    <button id="loadBtn" type="button">Tải dữ liệu</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>device_id</th>
+        <th>first_seen</th>
+        <th>trial_ends_at</th>
+        <th>browser</th>
+        <th>note</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="5">Nhập Admin Key rồi bấm "Tải dữ liệu".</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    const API_URL = "https://nx-auto-api.thietbisogiadinh.workers.dev/admin/trials";
+
+    function formatVNDate(ms) {
+      if (!ms) return "";
+      return new Intl.DateTimeFormat("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      }).format(new Date(Number(ms)));
+    }
+
+    document.getElementById("loadBtn").addEventListener("click", async () => {
+      const key = document.getElementById("adminKey").value.trim();
+      const tbody = document.getElementById("tbody");
+      if (!key) {
+        tbody.innerHTML = '<tr><td colspan="5">Vui lòng nhập Admin Key.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '<tr><td colspan="5">Đang tải...</td></tr>';
+      try {
+        const res = await fetch(API_URL, {
+          headers: { "Authorization": `Bearer ${key}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.rows || []);
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5">Không có dữ liệu.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.device_id ?? ""}</td>
+            <td>${formatVNDate(r.first_seen)}</td>
+            <td>${formatVNDate(r.trial_ends_at)}</td>
+            <td>${r.browser ?? ""}</td>
+            <td>${r.note ?? ""}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5">Lỗi tải dữ liệu: ${err.message}</td></tr>`;
+      }
+    });
+  </script>
+</body>
+</html>
