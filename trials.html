@@ -40,14 +40,54 @@
   <script>
     const API_URL = "https://nx-auto-api.thietbisogiadinh.workers.dev/admin/trials";
 
-    function formatVNDate(ms) {
-      if (!ms) return "";
-      return new Intl.DateTimeFormat("vi-VN", {
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatVNDate(val, includeTime = true) {
+      if (!val) return "";
+
+      let d;
+      if (typeof val === "number") {
+        // Hỗ trợ cả unix seconds (10 chữ số) và milliseconds (13 chữ số)
+        d = new Date(val < 1e12 ? val * 1000 : val);
+      } else if (typeof val === "string") {
+        const trimmed = val.trim();
+        // Nếu chuỗi dạng "YYYY-MM-DD HH:mm:ss" (chưa có múi giờ), coi là UTC
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+          d = new Date(trimmed.replace(" ", "T") + "Z");
+        } else if (/^\d+$/.test(trimmed)) {
+          const num = Number(trimmed);
+          d = new Date(num < 1e12 ? num * 1000 : num);
+        } else {
+          d = new Date(trimmed);
+        }
+      } else {
+        d = new Date(val);
+      }
+
+      if (Number.isNaN(d.getTime())) return String(val);
+
+      const options = {
         timeZone: "Asia/Ho_Chi_Minh",
         day: "2-digit",
         month: "2-digit",
-        year: "numeric"
-      }).format(new Date(Number(ms)));
+        year: "numeric",
+      };
+
+      if (includeTime) {
+        options.hour = "2-digit";
+        options.minute = "2-digit";
+        options.second = "2-digit";
+        options.hour12 = false;
+      }
+
+      return new Intl.DateTimeFormat("vi-VN", options).format(d);
     }
 
     document.getElementById("loadBtn").addEventListener("click", async () => {
@@ -74,15 +114,15 @@
 
         tbody.innerHTML = rows.map(r => `
           <tr>
-            <td>${r.device_id ?? ""}</td>
-            <td>${formatVNDate(r.first_seen)}</td>
-            <td>${formatVNDate(r.trial_ends_at)}</td>
-            <td>${r.browser ?? ""}</td>
-            <td>${r.note ?? ""}</td>
+            <td>${escapeHtml(r.device_id)}</td>
+            <td>${escapeHtml(formatVNDate(r.first_seen, true))}</td>
+            <td>${escapeHtml(formatVNDate(r.trial_ends_at, true))}</td>
+            <td>${escapeHtml(r.browser)}</td>
+            <td>${escapeHtml(r.note)}</td>
           </tr>
         `).join("");
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5">Lỗi tải dữ liệu: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5">Lỗi tải dữ liệu: ${escapeHtml(err.message)}</td></tr>`;
       }
     });
   </script>
